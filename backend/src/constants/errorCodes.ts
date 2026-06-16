@@ -1,5 +1,6 @@
 import { ActivityCategory } from './activity';
 import { GoalStatus } from './goal';
+import { TAG_COLORS } from './tag';
 
 export const ErrorCodes = {
   AUTH_TOKEN_MISSING: 'AUTH_TOKEN_MISSING',
@@ -13,6 +14,9 @@ export const ErrorCodes = {
   FACTOR_NOT_FOUND: 'FACTOR_NOT_FOUND',
   GOAL_STATUS_INVALID: `GOAL_STATUS_INVALID:${Object.values(GoalStatus).join('|')}`,
   GOAL_NOT_FOUND: 'GOAL_NOT_FOUND',
+  TAG_NOT_FOUND: 'TAG_NOT_FOUND',
+  TAG_NAME_DUPLICATE: 'TAG_NAME_DUPLICATE',
+  TAG_COLOR_INVALID: `TAG_COLOR_INVALID:${TAG_COLORS.join('|')}`,
   AUDIT_LOG_FAILED: 'AUDIT_LOG_FAILED',
   VALIDATION_FAILED: 'VALIDATION_FAILED',
   DATABASE_FAILED: 'DATABASE_FAILED'

@@ -1,6 +1,7 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, JoinTable, ManyToMany, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { ActivityCategory } from '../constants/activity';
 import { CarbonFactor } from './carbonFactor';
+import { Tag } from './tag';
 import { User } from './user';
 
 @Entity('activities')
@@ -42,4 +43,12 @@ export class Activity {
   @ManyToOne(() => CarbonFactor, (factor) => factor.activities, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'factor_id' })
   factor!: CarbonFactor | null;
+
+  @ManyToMany(() => Tag, { onDelete: 'CASCADE' })
+  @JoinTable({
+    name: 'activity_tags',
+    joinColumn: { name: 'activity_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'tag_id', referencedColumnName: 'id' }
+  })
+  tags!: Tag[];
 }

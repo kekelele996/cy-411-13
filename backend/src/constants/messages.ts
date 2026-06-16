@@ -9,5 +9,8 @@ export const Messages = {
   GOAL_UPDATED: 'Goal status updated',
   FACTOR_CREATED: 'Carbon factor stored for region matching',
   AUDIT_LOGGED: 'Audit log captured',
+  TAG_CREATED: 'Tag created',
+  TAG_UPDATED: 'Tag updated',
+  TAG_DELETED: 'Tag deleted',
   BACKEND_SHARED: 'Shared backend/frontend copy used by coupled message constants'
 } as const;

@@ -51,6 +51,28 @@ CREATE TABLE IF NOT EXISTS activities (
   KEY idx_activity_category (category)
 );
 
+CREATE TABLE IF NOT EXISTS tags (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  name VARCHAR(32) NOT NULL,
+  color VARCHAR(16) NOT NULL DEFAULT 'blue',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE KEY uk_tag_user_name (user_id, name),
+  KEY idx_tag_user (user_id)
+);
+
+CREATE TABLE IF NOT EXISTS activity_tags (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  activity_id BIGINT NOT NULL,
+  tag_id BIGINT NOT NULL,
+  CONSTRAINT fk_activity_tags_activity FOREIGN KEY (activity_id) REFERENCES activities(id) ON DELETE CASCADE,
+  CONSTRAINT fk_activity_tags_tag FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE,
+  UNIQUE KEY uk_activity_tag (activity_id, tag_id),
+  KEY idx_at_activity (activity_id),
+  KEY idx_at_tag (tag_id)
+);
+
 CREATE TABLE IF NOT EXISTS goals (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   user_id BIGINT NOT NULL,
@@ -103,6 +125,22 @@ INSERT IGNORE INTO activities (id, user_id, factor_id, category, sub_type, amoun
   (3, 1, 4, 'food', 'beef-meal', 1.00, 'meal', 6.20, DATE_SUB(CURRENT_DATE(), INTERVAL 2 DAY), 'Client lunch'),
   (4, 2, 6, 'energy', 'electricity', 26.00, 'kWh', 13.78, DATE_SUB(CURRENT_DATE(), INTERVAL 1 DAY), 'Store energy'),
   (5, 3, 7, 'transport', 'bus', 18.00, 'km', 1.60, CURRENT_DATE(), 'Supplier visit');
+
+INSERT IGNORE INTO tags (id, user_id, name, color) VALUES
+  (1, 1, '通勤', 'blue'),
+  (2, 1, '办公', 'gold'),
+  (3, 1, '出差', 'green'),
+  (4, 1, '居家', 'purple'),
+  (5, 1, '聚会', 'cyan'),
+  (6, 2, '门店运营', 'blue'),
+  (7, 2, '采购', 'gold');
+
+INSERT IGNORE INTO activity_tags (activity_id, tag_id) VALUES
+  (1, 1),
+  (2, 2),
+  (3, 3),
+  (4, 6),
+  (5, 3);
 
 INSERT IGNORE INTO goals (id, user_id, title, target_value, period_type, start_date, end_date, status) VALUES
   (1, 1, 'Keep June emissions under 120 kg', 120.00, 'month', DATE_FORMAT(CURRENT_DATE(), '%Y-%m-01'), LAST_DAY(CURRENT_DATE()), 'active'),

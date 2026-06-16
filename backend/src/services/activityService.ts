@@ -1,15 +1,17 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import dayjs from 'dayjs';
-import { Between, Repository } from 'typeorm';
+import { Between, In, Repository } from 'typeorm';
 import { ActivityCategory } from '../constants/activity';
 import { ErrorCodes } from '../constants/errorCodes';
 import { Messages } from '../constants/messages';
 import { Activity } from '../models/activity';
+import { Tag } from '../models/tag';
 import { AppError } from '../utils/AppError';
 import { calculateCarbonValue } from '../utils/carbonCalculator';
 import { logTemplate } from '../utils/logger';
 import { FactorService } from './factorService';
+import { TagService } from './tagService';
 import { UserService } from './userService';
 
 export interface ActivityInput {
@@ -19,6 +21,7 @@ export interface ActivityInput {
   unit: string;
   recordDate: string;
   note?: string;
+  tagIds?: number[];
 }
 
 @Injectable()
@@ -26,18 +29,23 @@ export class ActivityService {
   constructor(
     @InjectRepository(Activity) private readonly activityRepo: Repository<Activity>,
     private readonly factorService: FactorService,
-    private readonly userService: UserService
+    private readonly userService: UserService,
+    private readonly tagService: TagService
   ) {}
 
-  async list(userId: number, category?: ActivityCategory, start?: string, end?: string) {
+  async list(userId: number, category?: ActivityCategory, start?: string, end?: string, tagId?: number) {
     logTemplate('info', 'ACTIVITY_LIST_START');
+    const where: any = {
+      userId,
+      ...(category ? { category } : {}),
+      ...(start && end ? { recordDate: Between(start, end) } : {})
+    };
+    if (tagId) {
+      where.tags = { id: tagId };
+    }
     return this.activityRepo.find({
-      where: {
-        userId,
-        ...(category ? { category } : {}),
-        ...(start && end ? { recordDate: Between(start, end) } : {})
-      },
-      relations: ['factor'],
+      where,
+      relations: ['factor', 'tags'],
       order: { recordDate: 'DESC', id: 'DESC' }
     });
   }
@@ -51,6 +59,10 @@ export class ActivityService {
     const user = await this.userService.findById(userId);
     const factor = await this.factorService.findMatching(input.category, input.subType, user.region);
     const carbonValue = calculateCarbonValue({ category: input.category, amount: Number(input.amount), factorValue: Number(factor.factorValue) });
+    let tags: Tag[] = [];
+    if (input.tagIds && input.tagIds.length > 0) {
+      tags = await this.tagService.findByIds(userId, input.tagIds);
+    }
     const activity = this.activityRepo.create({
       userId,
       factorId: Number(factor.id),
@@ -60,16 +72,18 @@ export class ActivityService {
       unit: input.unit,
       carbonValue: String(carbonValue),
       recordDate: dayjs(input.recordDate).format('YYYY-MM-DD'),
-      note: input.note || null
+      note: input.note || null,
+      tags
     });
     const saved = await this.activityRepo.save(activity);
+    const result = await this.activityRepo.findOne({ where: { id: saved.id }, relations: ['factor', 'tags'] });
     logTemplate('info', 'ACTIVITY_CREATE_SUCCESS', { id: saved.id, carbonValue });
-    return { message: Messages.ACTIVITY_CREATED, activity: saved };
+    return { message: Messages.ACTIVITY_CREATED, activity: result };
   }
 
   async update(userId: number, id: number, input: Partial<ActivityInput>) {
     logTemplate('info', 'ACTIVITY_UPDATE_START', { id, fields: Object.keys(input).join(',') });
-    const activity = await this.activityRepo.findOne({ where: { id, userId } });
+    const activity = await this.activityRepo.findOne({ where: { id, userId }, relations: ['tags'] });
     if (!activity) {
       logTemplate('warn', 'ACTIVITY_UPDATE_FAILED', { id, field: 'Activity.id', reason: 'not found' });
       throw new AppError(ErrorCodes.ACTIVITY_NOT_FOUND, `Activity[id=${id}] update failed: id not found`, HttpStatus.NOT_FOUND);
@@ -88,9 +102,17 @@ export class ActivityService {
     activity.carbonValue = String(carbonValue);
     activity.recordDate = input.recordDate ? dayjs(input.recordDate).format('YYYY-MM-DD') : activity.recordDate;
     activity.note = input.note ?? activity.note;
+    if (input.tagIds !== undefined) {
+      if (input.tagIds.length > 0) {
+        activity.tags = await this.tagService.findByIds(userId, input.tagIds);
+      } else {
+        activity.tags = [];
+      }
+    }
     const saved = await this.activityRepo.save(activity);
+    const result = await this.activityRepo.findOne({ where: { id: saved.id }, relations: ['factor', 'tags'] });
     logTemplate('info', 'ACTIVITY_UPDATE_SUCCESS', { id: saved.id, carbonValue });
-    return { message: Messages.ACTIVITY_UPDATED, activity: saved };
+    return { message: Messages.ACTIVITY_UPDATED, activity: result };
   }
 
   async remove(userId: number, id: number) {
@@ -110,7 +132,24 @@ export class ActivityService {
       category,
       value: rows.filter((row) => row.category === category).reduce((sum, row) => sum + Number(row.carbonValue), 0)
     }));
-    return { total: Number(total.toFixed(2)), byCategory, rows };
+    const tagMap = new Map<number, { id: number; name: string; color: string; value: number }>();
+    for (const row of rows) {
+      if (row.tags && row.tags.length > 0) {
+        for (const tag of row.tags) {
+          const existing = tagMap.get(tag.id);
+          if (existing) {
+            existing.value += Number(row.carbonValue);
+          } else {
+            tagMap.set(tag.id, { id: tag.id, name: tag.name, color: tag.color, value: Number(row.carbonValue) });
+          }
+        }
+      }
+    }
+    const byTag = Array.from(tagMap.values()).map((item) => ({
+      ...item,
+      value: Number(item.value.toFixed(2))
+    }));
+    return { total: Number(total.toFixed(2)), byCategory, byTag, rows };
   }
 }
 

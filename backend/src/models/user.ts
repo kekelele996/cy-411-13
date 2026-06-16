@@ -2,6 +2,7 @@ import { Column, CreateDateColumn, Entity, JoinTable, ManyToMany, OneToMany, Pri
 import { Activity } from './activity';
 import { Goal } from './goal';
 import { Role } from './role';
+import { Tag } from './tag';
 
 @Entity('users')
 export class User {
@@ -31,6 +32,9 @@ export class User {
 
   @OneToMany(() => Goal, (goal) => goal.user)
   goals!: Goal[];
+
+  @OneToMany(() => Tag, (tag) => tag.user)
+  tags!: Tag[];
 
   @ManyToMany(() => Role, (role) => role.users, { eager: true })
   @JoinTable({

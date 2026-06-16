@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { Card, Col, Row, Space, Statistic, Typography } from 'antd';
+import { Card, Col, Row, Space, Statistic, Tag, Typography } from 'antd';
 import { CarbonTrendChart } from '../components/common/CarbonTrendChart';
 import { GoalProgressCard } from '../components/common/GoalProgressCard';
 import { EmptyState } from '../components/common/EmptyState';
+import { TagEmissionPie } from '../components/common/TagEmissionPie';
 import { useActivityStore } from '../stores/activityStore';
 import { useGoalStore } from '../stores/goalStore';
 import { useCarbonStats } from '../hooks/useCarbonStats';
@@ -12,7 +13,8 @@ import { formatCarbon } from '../utils/formatters';
 
 export function Dashboard() {
   const rows = useActivityStore((state) => state.rows);
-  const loadActivities = useActivityStore((state) => state.load);
+  const byTag = useActivityStore((state) => state.byTag);
+  const loadSummary = useActivityStore((state) => state.loadSummary);
   const goals = useGoalStore((state) => state.goals);
   const loadGoals = useGoalStore((state) => state.load);
   const { token } = useAuth();
@@ -21,9 +23,11 @@ export function Dashboard() {
   useEffect(() => {
     if (!token) return;
     const [start, end] = getMonthRange();
-    void loadActivities({ start, end });
+    void loadSummary({ start, end });
     void loadGoals();
-  }, [loadActivities, loadGoals, token]);
+  }, [loadSummary, loadGoals, token]);
+
+  const sortedByTag = [...byTag].sort((a, b) => b.value - a.value);
 
   return (
     <Space direction="vertical" size={20} style={{ width: '100%' }}>
@@ -47,6 +51,36 @@ export function Dashboard() {
             <Space direction="vertical" size={12} style={{ width: '100%' }}>
               {goals.length ? goals.slice(0, 3).map((goal) => <GoalProgressCard key={goal.id} goal={goal} />) : <EmptyState text="还没有减排目标" />}
             </Space>
+          </Card>
+        </Col>
+      </Row>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} lg={12}>
+          <Card title="标签排放占比">
+            {sortedByTag.length > 0 ? (
+              <TagEmissionPie data={sortedByTag} />
+            ) : (
+              <EmptyState text="暂无标签数据" />
+            )}
+          </Card>
+        </Col>
+        <Col xs={24} lg={12}>
+          <Card title="标签排放排行">
+            {sortedByTag.length > 0 ? (
+              <Space direction="vertical" size={12} style={{ width: '100%' }}>
+                {sortedByTag.slice(0, 6).map((tag, index) => (
+                  <div key={tag.id} className="tag-ranking-item">
+                    <Space>
+                      <span className="ranking-index">{index + 1}</span>
+                      <Tag color={tag.color}>{tag.name}</Tag>
+                    </Space>
+                    <span className="ranking-value">{formatCarbon(tag.value)}</span>
+                  </div>
+                ))}
+              </Space>
+            ) : (
+              <EmptyState text="暂无标签数据" />
+            )}
           </Card>
         </Col>
       </Row>

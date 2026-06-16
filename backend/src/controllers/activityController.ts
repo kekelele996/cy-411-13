@@ -13,8 +13,8 @@ export class ActivityController {
   constructor(private readonly activityService: ActivityService) {}
 
   @Get()
-  list(@Req() request: Request, @Query('category') category?: ActivityCategory, @Query('start') start?: string, @Query('end') end?: string) {
-    return this.activityService.list(request.user!.id, category, start, end);
+  list(@Req() request: Request, @Query('category') category?: ActivityCategory, @Query('start') start?: string, @Query('end') end?: string, @Query('tagId') tagId?: string) {
+    return this.activityService.list(request.user!.id, category, start, end, tagId ? Number(tagId) : undefined);
   }
 
   @Post()

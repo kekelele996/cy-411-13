@@ -1,6 +1,14 @@
 import { ActivityCategory } from '../constants/activity';
 import { GoalStatus } from '../constants/goal';
 
+export interface Tag {
+  id: number;
+  userId: number;
+  name: string;
+  color: string;
+  createdAt?: string;
+}
+
 export interface User {
   id: number;
   username: string;
@@ -33,6 +41,7 @@ export interface Activity {
   recordDate: string;
   note?: string | null;
   factor?: CarbonFactor | null;
+  tags?: Tag[];
 }
 
 export interface Goal {

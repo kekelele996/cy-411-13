@@ -93,6 +93,37 @@ body {
   gap: 12px;
 }
 
+.tag-ranking-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #f8faf6;
+}
+
+.tag-ranking-item:hover {
+  background: #eef3ee;
+}
+
+.ranking-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #dfe7df;
+  color: #2f7d59;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ranking-value {
+  font-weight: 600;
+  color: #203029;
+}
+
 @media (max-width: 720px) {
   .app-header {
     padding: 0 12px;

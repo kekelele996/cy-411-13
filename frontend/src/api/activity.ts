@@ -9,9 +9,10 @@ export interface ActivityPayload {
   unit: string;
   recordDate: string;
   note?: string;
+  tagIds?: number[];
 }
 
-export function fetchActivities(params?: { category?: ActivityCategory; start?: string; end?: string }): Promise<Activity[]> {
+export function fetchActivities(params?: { category?: ActivityCategory; start?: string; end?: string; tagId?: number }): Promise<Activity[]> {
   return request.get('/activities', { params });
 }
 
@@ -27,7 +28,7 @@ export function deleteActivity(id: number): Promise<{ message: string }> {
   return request.delete(`/activities/${id}`);
 }
 
-export function fetchActivitySummary(params: { start: string; end: string }): Promise<{ total: number; byCategory: { category: ActivityCategory; value: number }[]; rows: Activity[] }> {
+export function fetchActivitySummary(params: { start: string; end: string }): Promise<{ total: number; byCategory: { category: ActivityCategory; value: number }[]; byTag: { id: number; name: string; color: string; value: number }[]; rows: Activity[] }> {
   return request.get('/activities/summary', { params });
 }
 
