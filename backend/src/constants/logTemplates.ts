@@ -34,7 +34,17 @@ export const LogTemplates = {
   AUTH_GUARD_DENIED: 'Auth[token={token}] guard denied: {reason}',
   RBAC_GRANTED: 'RBAC[user_id={id}] role granted required={roles}',
   RBAC_DENIED: 'RBAC[user_id={id}] role denied required={roles}',
-  HEALTH_CHECK: 'System[health] backend health check'
+  HEALTH_CHECK: 'System[health] backend health check',
+  TAG_ROUTES_REGISTERED: 'Tag routes registered',
+  TAG_LIST_START: 'Tag[user_id={userId}] list start',
+  TAG_CREATE_START: 'Tag[user_id={userId}] create start name={name}',
+  TAG_CREATE_SUCCESS: 'Tag[id={id}] create success',
+  TAG_CREATE_FAILED: 'Tag[id={id}] create failed: {field} {reason}',
+  TAG_UPDATE_START: 'Tag[id={id}] update start fields={fields}',
+  TAG_UPDATE_SUCCESS: 'Tag[id={id}] update success',
+  TAG_UPDATE_FAILED: 'Tag[id={id}] update failed: {field} {reason}',
+  TAG_DELETE_START: 'Tag[id={id}] delete start',
+  TAG_DELETE_SUCCESS: 'Tag[id={id}] delete success'
 } as const;
 
 export type LogTemplateKey = keyof typeof LogTemplates;
